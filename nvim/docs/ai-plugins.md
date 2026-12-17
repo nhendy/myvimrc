@@ -50,7 +50,7 @@ the switch is seamless.
 
 ---
 
-## claudecode.nvim — Claude Code ↔ editor
+## claudecode.nvim — Claude Code ↔ editor (Cursor-style side panel)
 
 Runs a WebSocket/MCP server inside Neovim (same protocol as the VS Code / JetBrains
 extensions). It writes a lock file to `~/.claude/ide/[port].lock`; the `claude` CLI
@@ -58,37 +58,77 @@ auto-discovers it and connects, then drives MCP tools for selection context, add
 files, and applying diffs directly in the editor.
 
 - **Requires:** the `claude` CLI on `PATH` (currently `~/.local/bin/claude`).
-- **Terminal provider:** `snacks` (via the `folke/snacks.nvim` dependency), right
-  split at 30% width. Snacks is set up bare (`opts = {}`) — no other snacks modules
-  are enabled.
-- **Loads lazily** on any `ClaudeCode*` command (see the `cmd` list in the spec).
+- **Loads at startup** (`event = "VeryLazy"`): the server and selection tracking are
+  always live, so a `claude` started in another tmux pane can also attach with `/ide`.
+- **Terminal:** `snacks` provider, right split at 30% width, started at the **git
+  root** (`git_repo_cwd = true`).
+- **Helpers:** [`lua/core/claude.lua`](../lua/core/claude.lua) (focus / toggle / restart /
+  back-to-editor, and the Claude-window keys).
 
-**Keymaps** (leader is `,`, so `<leader>a…` = `,a…`):
+### Keymaps (leader is `,`)
 
 | Key | Mode | Action |
 |-----|------|--------|
-| `,ac` | n | Toggle Claude Code |
-| `,af` | n | Focus Claude Code |
-| `,ar` | n | Resume (`--resume`) |
-| `,aC` | n | Continue (`--continue`) |
-| `,am` | n | Select model |
-| `,ab` | n | Add current buffer to context |
-| `,as` | **v** | Send visual selection to Claude |
-| `,aa` | n | Accept proposed diff (or `:w`) |
-| `,ad` | n | Deny proposed diff (or `:q`) |
+| `,kk` | n | Toggle Claude: open + focus (starting it if needed), or hide it if it is showing |
+| `,kk` | x | Send selection **and** jump to Claude (Cursor's Cmd+L) |
+| `,ks` | x | Send selection and jump to Claude |
+| `,ks` | n | Send current line and jump to Claude |
+| `,kb` | n | Add current buffer as context |
+| `,kh` | n | Hide / reopen the split — the session keeps running while hidden |
+| `,kr` | n | Resume a past session (picker) |
+| `,kc` | n | Continue the most recent session |
+| `,kn` | n | New session |
+| `,kx` | n | Quit Claude (ends the session) |
+| `,km` | n | Select model |
+| `,ka` / `,kd` | n | Accept / deny proposed diff (or `:w` / `:q` in the diff) |
+| `,kD` | n | Close all leftover Claude diffs |
+| `,k?` | n | Connection status |
 
-> Note: `,a` is also the ripgrep-word search and `,ae` toggles Avante, so pressing
-> `,a` alone waits `timeoutlen` before firing. That's expected — the `,a?` sequences
-> just extend the existing prefix.
+`,kr` / `,kc` / `,kn` end the running session first (after a confirm prompt) — a live
+session would otherwise just be re-shown instead of resumed.
 
-**Diff flow:** when Claude proposes an edit, a `(proposed)` diff buffer opens — accept
-with `,aa`/`:w`, reject with `,ad`/`:q`. `:ClaudeCodeCloseAllDiffs` clears leftovers.
+The older `,ac ,af ,ar ,aC ,am ,ab ,as ,aa ,ad` maps still work as aliases.
+
+**Inside the Claude window:**
+
+| Key | Mode | Action |
+|-----|------|--------|
+| `<C-q>` | terminal / normal | Back to the editor window |
+| `<Esc>` | terminal | Sent to Claude (vim mode NORMAL, or interrupt a running turn) |
+| `jk` | terminal | Sent to Claude as `<Esc>` (same muscle memory as insert mode) |
+| `<C-\><C-n>` | terminal | Drop into Neovim normal mode (yank output, etc.) |
+| `q` | normal | Hide the split |
+| `<S-CR>` | terminal | Newline in the prompt |
+
+### Vim mode
+
+Turn it on once inside Claude: `/config` → **Editor mode → vim** (persists in
+`~/.claude/settings.json` as `editorMode`). Two layers of modes stack:
+
+1. **Neovim terminal mode** — your keys go to Claude. `<C-q>` leaves the window,
+   `<C-\><C-n>` drops to Neovim normal mode.
+2. **Claude's own vim mode** — `-- INSERT --` / NORMAL in Claude's prompt. `<Esc>` or
+   `jk` goes to NORMAL, `i`/`a` back to insert.
+
+This works because the global terminal-mode `<Esc>` → `<C-\><C-n>` mapping
+(`config/autocmds.lua`) is overridden buffer-locally for the Claude window, and snacks'
+double-Esc detector (`term_normal`, which delays every Esc by 200 ms) is disabled.
+
+With `"tui": "fullscreen"` in `~/.claude/settings.json`, scroll history inside Claude
+(mouse wheel or `Ctrl-o` transcript), not with Neovim scrollback.
+
+### Diffs and file reloads
+
+When Claude proposes an edit, a `(proposed)` diff opens in a vertical split beside the
+code — accept with `,ka`/`:w`, reject with `,kd`/`:q`. When Claude writes files
+directly (auto-accept mode), open buffers reload on their own: an `AutoReload`
+autocmd runs `:checktime` on `FocusGained`/`BufEnter`/`CursorHold`/`TermLeave`.
 If you ever add an auto-save plugin, exclude buffers named `*(proposed)*` so it can't
-auto-accept diffs.
+auto-accept diffs. To review everything Claude changed, use `,gd` (Diffview; see
+[git.md](./git.md)).
 
-**File-tree "add file":** the plugin's `:ClaudeCodeTreeAdd` only integrates with
-nvim-tree/neo-tree/oil/mini.files/netrw — **not NERDTree** — so it's intentionally not
-mapped here. Use `,ab` or `:ClaudeCodeAdd <path>` instead.
+**File-tree "add file":** `:ClaudeCodeTreeAdd` doesn't support NERDTree, so use `,kb`
+or `:ClaudeCodeAdd <path>`.
 
 ---
 
@@ -97,8 +137,8 @@ mapped here. Use `,ab` or `:ClaudeCodeAdd <path>` instead.
 - **Update** a plugin: bump its `commit` in `lua/plugins/init.lua` (or `:Lazy update`,
   then copy the resolved SHA back into the spec to keep the pin authoritative).
 - **Regenerate** `docs/keymaps.txt` after changing any `M.specs` entry: `:KeymapsExport`.
-- **Health check:** `:checkhealth claudecode` (verifies CLI, server, connection) and
-  `:SupermavenStatus`.
+- **Health check:** `:checkhealth claudecode snacks gitsigns` (verifies CLI, server,
+  connection) and `:SupermavenStatus`.
 
 ## Pinned versions
 
@@ -106,6 +146,8 @@ mapped here. Use `,ab` or `:ClaudeCodeAdd <path>` instead.
 |--------|--------|
 | coder/claudecode.nvim | `2390c6e45c4789072c293ac69de051d169668b29` |
 | folke/snacks.nvim | `882c996cf28183f4d63640de0b4c02ec886d01f2` |
+| lewis6991/gitsigns.nvim | `af9d944f1975414b5642cc189fb80af65f04d547` |
+| sindrets/diffview.nvim | `4516612fe98ff56ae0415a259ff6361a89419b0a` |
 | supermaven-inc/supermaven-nvim | `07d20fce48a5629686aefb0a7cd4b25e33947d50` |
 
 (Authoritative pins live in the specs + `lazy-lock.json`; this table is a snapshot.)

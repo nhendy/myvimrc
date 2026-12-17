@@ -8,16 +8,47 @@ local whitespace_group = vim.api.nvim_create_augroup("TrimWhitespace", { clear =
 local autosave_group = vim.api.nvim_create_augroup("AutoSave", { clear = true })
 
 if not env.is_vscode then
+  -- Full-screen TUIs (Claude Code, lazygit) own <Esc> and want insert mode on
+  -- open. Match on the command part of term://{cwd}//{pid}:{cmd}, not the cwd.
+  local function tui_kind(buf)
+    local cmd = vim.api.nvim_buf_get_name(buf):match("^term://.-//%d+:(.*)$") or ""
+    if cmd:find("claude", 1, true) then
+      return "claude"
+    elseif cmd:find("lazygit", 1, true) then
+      return "lazygit"
+    end
+    return nil
+  end
+
   vim.api.nvim_create_autocmd("TermOpen", {
     group = terminal_group,
-    callback = function()
+    callback = function(ev)
       vim.opt_local.number = false
       vim.opt_local.relativenumber = false
-      vim.cmd("stopinsert")
+      local kind = tui_kind(ev.buf)
+      if kind == "lazygit" then
+        -- Override the global t-mode <Esc> below so lazygit gets its Esc.
+        vim.keymap.set("t", "<Esc>", "<Esc>", { buffer = ev.buf, silent = true, desc = "Esc to lazygit" })
+      end
+      -- Claude's buffer-local keys come from core.claude.term_keys() via snacks.
+      if not kind then
+        vim.cmd("stopinsert")
+      end
     end,
   })
 
   vim.keymap.set("t", "<Esc>", "<C-\\><C-n>", { silent = true, desc = "Exit terminal mode" })
+
+  -- Reload buffers changed on disk (e.g. Claude editing files directly in
+  -- auto-accept mode). 'autoread' only acts when :checktime runs.
+  vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold", "TermLeave" }, {
+    group = vim.api.nvim_create_augroup("AutoReload", { clear = true }),
+    callback = function()
+      if vim.fn.getcmdwintype() == "" and vim.fn.mode() ~= "c" then
+        vim.cmd("silent! checktime")
+      end
+    end,
+  })
 end
 
 vim.api.nvim_create_autocmd("FileType", {
@@ -78,6 +109,8 @@ vim.api.nvim_create_autocmd("FileType", {
   pattern = "typst",
   callback = function()
     vim.opt_local.updatetime = 100 -- snappier preview/diagnostic refresh
+    vim.opt_local.spell = true -- treesitter limits spell checking to prose (not math/code)
+    vim.opt_local.spelllang = "en_us"
     -- auto-close $ for inline math (auto-pairs doesn't pair $ by default)
     if vim.fn.exists("*AutoPairsDefine") == 1 then
       vim.b.AutoPairs = vim.fn.AutoPairsDefine({ ["$"] = "$" })

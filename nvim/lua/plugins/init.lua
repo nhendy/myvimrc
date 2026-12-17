@@ -24,6 +24,10 @@ local plugins = {
     "pbogut/fzf-mru.vim",
     commit = "5b47c29e66d0546000b2988c4c9dca53f3134f35",
     cond = not env.is_vscode,
+    init = function()
+      -- ,f (FZFMru) lists only recent files under the current directory.
+      vim.g.fzf_mru_relative = 1
+    end,
   },
   {
     "preservim/nerdtree",
@@ -51,17 +55,58 @@ local plugins = {
     commit = "3b753cf8c6a4dcde6edee8827d464ba9b8c4a6f0",
   },
   {
-    "zivyangll/git-blame.vim",
-    commit = "9d144b7bed5d8f1c9259551768b7f3b3d1294917",
+    -- GitLens-style signs, inline current-line blame and hunk actions.
+    -- Replaces vim-gitgutter + git-blame.vim. Hunk keymaps are buffer-local
+    -- (on_attach below); the rest live in config/keymaps.lua (category "git").
+    "lewis6991/gitsigns.nvim",
+    commit = "af9d944f1975414b5642cc189fb80af65f04d547",
     cond = not env.is_vscode,
+    event = { "BufReadPre", "BufNewFile" },
+    cmd = "Gitsigns",
+    opts = {
+      signcolumn = true,
+      current_line_blame = true,
+      current_line_blame_opts = { delay = 300, virt_text_pos = "eol" },
+      current_line_blame_formatter = "<author>, <author_time:%R> • <summary>",
+      on_attach = function(bufnr)
+        local gs = require("gitsigns")
+        local function map(mode, lhs, rhs, desc)
+          vim.keymap.set(mode, lhs, rhs, { buffer = bufnr, silent = true, desc = desc })
+        end
+        map("n", "]h", function()
+          if vim.wo.diff then
+            vim.cmd.normal({ "]c", bang = true })
+          else
+            gs.nav_hunk("next")
+          end
+        end, "Next git hunk")
+        map("n", "[h", function()
+          if vim.wo.diff then
+            vim.cmd.normal({ "[c", bang = true })
+          else
+            gs.nav_hunk("prev")
+          end
+        end, "Previous git hunk")
+        map("n", "<leader>hp", gs.preview_hunk, "Preview hunk")
+        map("n", "<leader>hs", gs.stage_hunk, "Stage/unstage hunk")
+        map("n", "<leader>hr", gs.reset_hunk, "Reset hunk")
+        map("x", "<leader>hs", function() gs.stage_hunk({ vim.fn.line("."), vim.fn.line("v") }) end, "Stage selected lines")
+        map("x", "<leader>hr", function() gs.reset_hunk({ vim.fn.line("."), vim.fn.line("v") }) end, "Reset selected lines")
+        map("n", "<leader>hS", gs.stage_buffer, "Stage buffer")
+        map("n", "<leader>hR", gs.reset_buffer, "Reset buffer")
+        map("n", "<leader>hb", function() gs.blame_line({ full = true }) end, "Blame line (full commit)")
+        map({ "o", "x" }, "ih", gs.select_hunk, "Select hunk")
+      end,
+    },
   },
   {
-    "airblade/vim-gitgutter",
-    commit = "0acb772e76064cc406664ab595b58b3fac76488a",
-    init = function()
-      vim.g.gitgutter_enabled = 0
-    end,
+    -- VS Code-style changes panel + file history; also the way to review
+    -- everything Claude changed in a session (,gd).
+    "sindrets/diffview.nvim",
+    commit = "4516612fe98ff56ae0415a259ff6361a89419b0a",
     cond = not env.is_vscode,
+    cmd = { "DiffviewOpen", "DiffviewClose", "DiffviewFileHistory", "DiffviewToggleFiles", "DiffviewFocusFiles", "DiffviewRefresh" },
+    opts = {},
   },
   {
     "easymotion/vim-easymotion",
@@ -458,16 +503,38 @@ local plugins = {
     },
   },
   {
+    -- Loaded eagerly (snacks' recommendation) so snacks.image can attach to the
+    -- first buffer. Modules in use: terminal (Claude split), lazygit + gitbrowse
+    -- (,gg / ,go), image (Typst math rendered inline; needs Ghostty/kitty
+    -- graphics + `magick`). Every other snacks module stays off.
+    "folke/snacks.nvim",
+    commit = "882c996cf28183f4d63640de0b4c02ec886d01f2",
+    cond = not env.is_vscode,
+    lazy = false,
+    priority = 1000,
+    opts = {
+      -- configure=true writes lazygit's nvim-remote edit preset, so `e` in
+      -- lazygit opens the file in this Neovim.
+      lazygit = { configure = true },
+      gitbrowse = {},
+      image = {
+        -- Display math renders as an image under its source; the source shows
+        -- again when the cursor is on it. Toggle with ,ti.
+        doc = { enabled = true, inline = true, float = true, max_width = 80, max_height = 20 },
+        math = { enabled = true },
+      },
+    },
+  },
+  {
     "coder/claudecode.nvim",
     commit = "2390c6e45c4789072c293ac69de051d169668b29",
     cond = not env.is_vscode,
-    dependencies = {
-      -- Terminal provider for the in-editor Claude session. Bare setup({}) is
-      -- enough; every other snacks module stays disabled/lazy by default.
-      { "folke/snacks.nvim", commit = "882c996cf28183f4d63640de0b4c02ec886d01f2", opts = {} },
-    },
-    -- Keymaps live in config/keymaps.lua (category "ai"); this cmd list is what
-    -- actually lazy-loads the plugin when one of those <cmd>ClaudeCode*<cr> fires.
+    -- snacks has its own spec below (terminal provider for the Claude split).
+    dependencies = { "folke/snacks.nvim" },
+    -- Load at startup (VeryLazy) so the IDE server + selection tracking are
+    -- always live and a `claude` in another tmux pane can attach with /ide.
+    -- The cmd list stays so <cmd>ClaudeCode*<cr> works before VeryLazy fires.
+    event = "VeryLazy",
     cmd = {
       "ClaudeCode",
       "ClaudeCodeFocus",
@@ -484,13 +551,26 @@ local plugins = {
       "ClaudeCodeDiffDeny",
       "ClaudeCodeCloseAllDiffs",
     },
-    opts = {
-      terminal = {
-        provider = "snacks",
-        split_side = "right",
-        split_width_percentage = 0.30,
-      },
-    },
+    opts = function()
+      return {
+        -- Focus is decided per key (,kk focuses, ,ks stays) in core/claude.lua.
+        focus_after_send = false,
+        terminal = {
+          provider = "snacks",
+          split_side = "right",
+          split_width_percentage = 0.30,
+          git_repo_cwd = true,
+          -- Esc/jk pass through to Claude's vim mode, <C-q> back to the editor,
+          -- q (normal mode) hides the split.
+          snacks_win_opts = { keys = require("core.claude").term_keys() },
+        },
+        diff_opts = {
+          layout = "vertical",
+          open_in_new_tab = false,
+          keep_terminal_focus = false,
+        },
+      }
+    end,
   },
 }
 

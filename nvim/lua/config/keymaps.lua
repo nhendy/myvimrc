@@ -64,7 +64,14 @@ M.specs = {
   { mode = "n", lhs = "<leader>tc", rhs = "<cmd>tabclose<CR>", desc = "Close tab", category = "tabs", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>to", rhs = "<cmd>tabonly<CR>", desc = "Keep only current tab", category = "tabs", condition = not env.is_vscode },
 
-  { mode = "n", lhs = "<leader>tp", rhs = "<cmd>TypstPreviewToggle<CR>", desc = "Toggle Typst browser preview", category = "typst", condition = not env.is_vscode },
+  -- Typst in the terminal (core/typst.lua, docs/typst.md): live tdf PDF pane in a
+  -- tmux split + inline math rendering (snacks.image, needs Ghostty).
+  { mode = "n", lhs = "<leader>tp", rhs = function() require("core.typst").toggle_pdf() end, rhs_label = "typst.toggle_pdf()", desc = "Toggle live PDF pane (tdf, tmux split)", category = "typst", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>tb", rhs = "<cmd>TypstPreviewToggle<CR>", desc = "Toggle Typst browser preview (click-to-jump)", category = "typst", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>tj", rhs = function() require("core.typst").page(1) end, rhs_label = "typst.page(+1)", desc = "PDF pane: next page", category = "typst", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>tk", rhs = function() require("core.typst").page(-1) end, rhs_label = "typst.page(-1)", desc = "PDF pane: previous page", category = "typst", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>tm", rhs = function() require("core.typst").pin_main() end, rhs_label = "typst.pin_main()", desc = "Pin/unpin this file as the Typst main file", category = "typst", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>ti", rhs = function() require("core.typst").toggle_math() end, rhs_label = "typst.toggle_math()", desc = "Toggle inline math rendering", category = "typst", condition = not env.is_vscode },
 
   { mode = "n", lhs = "<leader>nn", rhs = "<cmd>NERDTreeToggle<CR>", desc = "Toggle NERDTree", category = "files", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>nf", rhs = "<cmd>NERDTreeFind<CR>", desc = "Reveal current file in NERDTree", category = "files", condition = not env.is_vscode },
@@ -85,8 +92,21 @@ M.specs = {
   -- already accepted for the ,a prefix below.
   { mode = "n", lhs = "<leader>cr", rhs = copy_relative_path, rhs_label = "copy_relative_path()", desc = "Copy relative path of current file", category = "editing", condition = not env.is_vscode },
 
-  { mode = "n", lhs = "<leader>gb", rhs = "<cmd>call gitblame#echo()<CR>", desc = "Show git blame for current line", category = "git", condition = not env.is_vscode },
-  { mode = "n", lhs = "<leader>d", rhs = "<cmd>GitGutterToggle<CR>", desc = "Toggle git gutter", category = "git", condition = not env.is_vscode },
+  -- gitsigns (signs + GitLens-style inline blame, both on by default). Hunk maps
+  -- (]h [h ,hp ,hs ,hr ,hS ,hR ,hb ih) are buffer-local in the gitsigns spec.
+  { mode = "n", lhs = "<leader>gb", rhs = "<cmd>Gitsigns toggle_current_line_blame<CR>", desc = "Toggle inline git blame", category = "git", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>ga", rhs = "<cmd>Gitsigns blame<CR>", desc = "Full-file git blame panel", category = "git", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>d", rhs = "<cmd>Gitsigns toggle_signs<CR>", desc = "Toggle git signs", category = "git", condition = not env.is_vscode },
+  -- LazyGit + gitbrowse (snacks.nvim)
+  { mode = "n", lhs = "<leader>gg", rhs = function() require("snacks").lazygit() end, rhs_label = "Snacks.lazygit()", desc = "LazyGit", category = "git", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>gl", rhs = function() require("snacks").lazygit.log() end, rhs_label = "Snacks.lazygit.log()", desc = "LazyGit log", category = "git", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>gL", rhs = function() require("snacks").lazygit.log_file() end, rhs_label = "Snacks.lazygit.log_file()", desc = "LazyGit log for current file", category = "git", condition = not env.is_vscode },
+  { mode = { "n", "x" }, lhs = "<leader>go", rhs = function() require("snacks").gitbrowse() end, rhs_label = "Snacks.gitbrowse()", desc = "Open file/line on GitHub", category = "git", condition = not env.is_vscode },
+  -- diffview
+  { mode = "n", lhs = "<leader>gd", rhs = "<cmd>DiffviewOpen<CR>", desc = "Diffview: working changes", category = "git", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>gc", rhs = "<cmd>DiffviewClose<CR>", desc = "Diffview: close", category = "git", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>gf", rhs = "<cmd>DiffviewFileHistory %<CR>", desc = "Diffview: current file history", category = "git", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>gH", rhs = "<cmd>DiffviewFileHistory<CR>", desc = "Diffview: repo history", category = "git", condition = not env.is_vscode },
 
   { mode = "n", lhs = "tp", rhs = "<cmd>GoToProtoDef<CR>", desc = "Open matching .proto file", category = "navigation" },
   { mode = "n", lhs = "<leader>gh", rhs = nav.switch_source_header, rhs_label = "switch_source_header()", desc = "Switch source/header file", category = "navigation", condition = not env.is_vscode },
@@ -98,7 +118,7 @@ M.specs = {
     mode = "n",
     lhs = "<leader>R",
     rhs = function()
-      vim.ui.input({ prompt = "QuickRun args: " }, function(input)
+      vim.ui.input({ prompt = "QuickRun args (bazel flags -- program args): " }, function(input)
         if input then
           quickrun.run({ args = input })
         end
@@ -108,7 +128,21 @@ M.specs = {
     desc = "Quick run current buffer with args",
     category = "run",
   },
-  { mode = "n", lhs = "<leader>T", rhs = "<cmd>vsplit | terminal pytest<CR>", desc = "Run pytest in vertical terminal", category = "run", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>T", rhs = function() quickrun.test({}) end, rhs_label = "QuickTest", desc = "Quick test current file (bazel test / pytest)", category = "run" },
+  {
+    mode = "n",
+    lhs = "<leader>rt",
+    rhs = function()
+      vim.ui.input({ prompt = "QuickTest args (bazel flags -- test args): " }, function(input)
+        if input then
+          quickrun.test({ args = input })
+        end
+      end)
+    end,
+    rhs_label = "QuickTestWithArgs",
+    desc = "Quick test current file with args",
+    category = "run",
+  },
 
   { mode = "n", lhs = "gd", rhs = vim.lsp.buf.definition, rhs_label = "lsp.definition()", desc = "Go to definition", category = "lsp", condition = not env.is_vscode },
   { mode = "n", lhs = "yg", rhs = vim.lsp.buf.definition, rhs_label = "lsp.definition()", desc = "Go to definition (legacy alias)", category = "lsp", condition = not env.is_vscode },
@@ -150,6 +184,25 @@ M.specs = {
   { mode = "v", lhs = "<leader>as", rhs = "<cmd>ClaudeCodeSend<cr>", desc = "Send selection to Claude", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>aa", rhs = "<cmd>ClaudeCodeDiffAccept<cr>", desc = "Accept Claude diff", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>ad", rhs = "<cmd>ClaudeCodeDiffDeny<cr>", desc = "Deny Claude diff", category = "ai", condition = not env.is_vscode },
+
+  -- ,k = Claude Code (primary prefix; the ,a* maps above are kept as aliases).
+  -- Inside the Claude window: <C-q> back to editor, Esc/jk go to Claude's vim
+  -- mode, q (nvim normal mode) hides the split -- see core/claude.lua.
+  { mode = "n", lhs = "<leader>kk", rhs = function() require("core.claude").toggle_focus() end, rhs_label = "claude.toggle_focus()", desc = "Toggle Claude Code (open+focus / hide)", category = "ai", condition = not env.is_vscode },
+  { mode = "x", lhs = "<leader>kk", rhs = "<cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr>", desc = "Send selection to Claude and focus it", category = "ai", condition = not env.is_vscode },
+  { mode = "x", lhs = "<leader>ks", rhs = "<cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr>", desc = "Send selection to Claude and focus it", category = "ai", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>ks", rhs = "V<cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr>", desc = "Send current line to Claude and focus it", category = "ai", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>kb", rhs = "<cmd>ClaudeCodeAdd %<cr>", desc = "Add current buffer to Claude", category = "ai", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>kh", rhs = function() require("core.claude").toggle() end, rhs_label = "claude.toggle()", desc = "Hide/show Claude split (session keeps running)", category = "ai", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>kr", rhs = function() require("core.claude").restart("--resume") end, rhs_label = "claude.restart(--resume)", desc = "Resume a past Claude session", category = "ai", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>kc", rhs = function() require("core.claude").restart("--continue") end, rhs_label = "claude.restart(--continue)", desc = "Continue most recent Claude session", category = "ai", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>kn", rhs = function() require("core.claude").restart(nil) end, rhs_label = "claude.restart()", desc = "New Claude session", category = "ai", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>kx", rhs = function() require("core.claude").quit() end, rhs_label = "claude.quit()", desc = "Quit Claude (end session)", category = "ai", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>km", rhs = "<cmd>ClaudeCodeSelectModel<cr>", desc = "Select Claude model", category = "ai", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>ka", rhs = "<cmd>ClaudeCodeDiffAccept<cr>", desc = "Accept Claude diff", category = "ai", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>kd", rhs = "<cmd>ClaudeCodeDiffDeny<cr>", desc = "Deny Claude diff", category = "ai", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>kD", rhs = "<cmd>ClaudeCodeCloseAllDiffs<cr>", desc = "Close all Claude diffs", category = "ai", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>k?", rhs = "<cmd>ClaudeCodeStatus<cr>", desc = "Claude Code connection status", category = "ai", condition = not env.is_vscode },
 
   -- ── VS Code / Cursor (vscode-neovim) ─────────────────────────────────────
   -- Same keys as above, routed to VS Code commands. Keys nvim never sees
@@ -196,7 +249,6 @@ M.specs = {
   { mode = "n", lhs = "]h", rhs = vscode.action("workbench.action.editor.nextChange"), rhs_label = "nextChange", desc = "Next git hunk", category = "git", condition = env.is_vscode },
 
   { mode = "n", lhs = "<leader>gh", rhs = vscode.action("clangd.switchheadersource"), rhs_label = "clangd.switchheadersource", desc = "Switch source/header file", category = "navigation", condition = env.is_vscode },
-  { mode = "n", lhs = "<leader>T", rhs = function() vscode.run_in_side_terminal("pytest") end, rhs_label = "side terminal: pytest", desc = "Run pytest in vertical terminal", category = "run", condition = env.is_vscode },
 
   { mode = "n", lhs = "gd", rhs = vscode.action("editor.action.revealDefinition"), rhs_label = "revealDefinition", desc = "Go to definition", category = "lsp", condition = env.is_vscode },
   { mode = "n", lhs = "yg", rhs = vscode.action("editor.action.revealDefinition"), rhs_label = "revealDefinition", desc = "Go to definition (legacy alias)", category = "lsp", condition = env.is_vscode },
@@ -215,6 +267,12 @@ M.specs = {
   { mode = "v", lhs = "<leader>as", rhs = vscode.action("claude-vscode.insertAtMention"), rhs_label = "claude-vscode.insertAtMention", desc = "Send selection to Claude", category = "ai", condition = env.is_vscode },
   { mode = "n", lhs = "<leader>aa", rhs = vscode.action("claude-vscode.acceptProposedDiff"), rhs_label = "claude-vscode.acceptProposedDiff", desc = "Accept Claude diff", category = "ai", condition = env.is_vscode },
   { mode = "n", lhs = "<leader>ad", rhs = vscode.action("claude-vscode.rejectProposedDiff"), rhs_label = "claude-vscode.rejectProposedDiff", desc = "Deny Claude diff", category = "ai", condition = env.is_vscode },
+  { mode = "n", lhs = "<leader>kk", rhs = vscode.action("claude-vscode.focus"), rhs_label = "claude-vscode.focus", desc = "Focus Claude Code", category = "ai", condition = env.is_vscode },
+  { mode = "x", lhs = "<leader>kk", rhs = vscode.action("claude-vscode.insertAtMention"), rhs_label = "claude-vscode.insertAtMention", desc = "Send selection to Claude", category = "ai", condition = env.is_vscode },
+  { mode = "x", lhs = "<leader>ks", rhs = vscode.action("claude-vscode.insertAtMention"), rhs_label = "claude-vscode.insertAtMention", desc = "Send selection to Claude", category = "ai", condition = env.is_vscode },
+  { mode = "n", lhs = "<leader>kb", rhs = vscode.action("claude-vscode.insertAtMention"), rhs_label = "claude-vscode.insertAtMention", desc = "Add current file to Claude", category = "ai", condition = env.is_vscode },
+  { mode = "n", lhs = "<leader>ka", rhs = vscode.action("claude-vscode.acceptProposedDiff"), rhs_label = "claude-vscode.acceptProposedDiff", desc = "Accept Claude diff", category = "ai", condition = env.is_vscode },
+  { mode = "n", lhs = "<leader>kd", rhs = vscode.action("claude-vscode.rejectProposedDiff"), rhs_label = "claude-vscode.rejectProposedDiff", desc = "Deny Claude diff", category = "ai", condition = env.is_vscode },
 }
 
 local function should_apply(spec)

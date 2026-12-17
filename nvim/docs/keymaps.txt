@@ -1,5 +1,5 @@
 My Neovim Keymaps
-Generated: 2026-09-10 21:15:55
+Generated: 2026-12-16 20:35:10
 ================================================================================================
 Category       Mode     Key                      Action                 Description
 ------------------------------------------------------------------------------------------------
@@ -12,7 +12,22 @@ ai             n        <leader>ae               <cmd>AvanteToggle<CR>  Toggle A
 ai             n        <leader>af               <cmd>ClaudeCodeFocus<cr> Focus Claude Code
 ai             n        <leader>am               <cmd>ClaudeCodeSelectModel<cr> Select Claude model
 ai             n        <leader>ar               <cmd>ClaudeCode --resume<cr> Resume Claude Code
+ai             n        <leader>k?               <cmd>ClaudeCodeStatus<cr> Claude Code connection status
+ai             n        <leader>kD               <cmd>ClaudeCodeCloseAllDiffs<cr> Close all Claude diffs
+ai             n        <leader>ka               <cmd>ClaudeCodeDiffAccept<cr> Accept Claude diff
+ai             n        <leader>kb               <cmd>ClaudeCodeAdd %<cr> Add current buffer to Claude
+ai             n        <leader>kc               claude.restart(--continue) Continue most recent Claude session
+ai             n        <leader>kd               <cmd>ClaudeCodeDiffDeny<cr> Deny Claude diff
+ai             n        <leader>kh               claude.toggle()        Hide/show Claude split (session keeps running)
+ai             n        <leader>kk               claude.toggle_focus()  Toggle Claude Code (open+focus / hide)
+ai             n        <leader>km               <cmd>ClaudeCodeSelectModel<cr> Select Claude model
+ai             n        <leader>kn               claude.restart()       New Claude session
+ai             n        <leader>kr               claude.restart(--resume) Resume a past Claude session
+ai             n        <leader>ks               V<cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr> Send current line to Claude and focus it
+ai             n        <leader>kx               claude.quit()          Quit Claude (end session)
 ai             v        <leader>as               <cmd>ClaudeCodeSend<cr> Send selection to Claude
+ai             x        <leader>kk               <cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr> Send selection to Claude and focus it
+ai             x        <leader>ks               <cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr> Send selection to Claude and focus it
 editing        i        <C-a>                    <C-o>0                 Start of line in insert mode
 editing        i        <C-e>                    <C-o>$                 End of line in insert mode
 editing        i        JK                       <Esc>                  Exit insert mode
@@ -28,6 +43,7 @@ editing        n        <Left>                   <Nop>                  Disable 
 editing        n        <Right>                  <Nop>                  Disable right arrow
 editing        n        <Up>                     <Nop>                  Disable up arrow
 editing        n        <leader>c                <cmd>FormatCode<CR>    Format current file
+editing        n        <leader>cr               copy_relative_path()   Copy relative path of current file
 editing        n        <leader>w                <cmd>w!<CR>            Save file
 editing        n,x      <M-j>                    :m .+1<CR>==           Move line down
 editing        n,x      <M-k>                    :m .-2<CR>==           Move line up
@@ -36,8 +52,17 @@ files          n        <leader>nf               <cmd>NERDTreeFind<CR>  Reveal c
 files          n        <leader>nn               <cmd>NERDTreeToggle<CR> Toggle NERDTree
 files          n        <leader>t                <cmd>TagbarToggle<CR>  Toggle Tagbar
 files          n        <leader>z                <cmd>Goyo<CR>          Toggle focus mode
-git            n        <leader>d                <cmd>GitGutterToggle<CR> Toggle git gutter
-git            n        <leader>gb               <cmd>call gitblame#echo()<CR> Show git blame for current line
+git            n        <leader>d                <cmd>Gitsigns toggle_signs<CR> Toggle git signs
+git            n        <leader>gH               <cmd>DiffviewFileHistory<CR> Diffview: repo history
+git            n        <leader>gL               Snacks.lazygit.log_file() LazyGit log for current file
+git            n        <leader>ga               <cmd>Gitsigns blame<CR> Full-file git blame panel
+git            n        <leader>gb               <cmd>Gitsigns toggle_current_line_blame<CR> Toggle inline git blame
+git            n        <leader>gc               <cmd>DiffviewClose<CR> Diffview: close
+git            n        <leader>gd               <cmd>DiffviewOpen<CR>  Diffview: working changes
+git            n        <leader>gf               <cmd>DiffviewFileHistory %<CR> Diffview: current file history
+git            n        <leader>gg               Snacks.lazygit()       LazyGit
+git            n        <leader>gl               Snacks.lazygit.log()   LazyGit log
+git            n,x      <leader>go               Snacks.gitbrowse()     Open file/line on GitHub
 latex          n        <space>v                 <plug>(vimtex-view)    View compiled PDF
 lsp            n        K                        lsp.hover()            Hover documentation
 lsp            n        [g                       diagnostic.jump(-1)    Previous diagnostic
@@ -54,9 +79,10 @@ navigation     n        tp                       <cmd>GoToProtoDef<CR>  Open mat
 navigation     o        /                        <Plug>(easymotion-tn)  EasyMotion operator search
 python         n        <C-_>                    <Plug>(pydocstring)    Generate Python docstring
 run            n        <leader>R                QuickRunWithArgs       Quick run current buffer with args
-run            n        <leader>T                <cmd>vsplit | terminal pytest<CR> Run pytest in vertical terminal
+run            n        <leader>T                QuickTest              Quick test current file (bazel test / pytest)
 run            n        <leader>r                QuickRun               Quick run current buffer
 run            n        <leader>rl               QuickRunLast           Show last QuickRun command
+run            n        <leader>rt               QuickTestWithArgs      Quick test current file with args
 search         i        <C-x><C-k>               <Plug>(fzf-complete-word) FZF complete words
 search         i        <C-x><C-l>               <Plug>(fzf-complete-line) FZF complete line
 search         i        <C-x><C-p>               <Plug>(fzf-complete-path) FZF complete path

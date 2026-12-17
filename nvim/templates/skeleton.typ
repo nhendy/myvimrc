@@ -4,11 +4,13 @@
 #set heading(numbering: "1.1")
 #set math.equation(numbering: "(1)")
 
+// snacks: header start
 // --- math shortcuts I always want (edit freely) ---
 #let abs(x) = $lr(|#x|)$
 #let norm(x) = $lr(|| #x ||)$
 #let inner(a, b) = $lr(angle.l #a, #b angle.r)$
 #let dd = $upright(d)$
+// snacks: header end
 // Built-in already (no macro needed): Greek (alpha, pi, Gamma),
 // blackboard bold (RR, ZZ, NN, QQ, CC), arrows (->, =>, |->), accents (hat(x), dot(x)).
 

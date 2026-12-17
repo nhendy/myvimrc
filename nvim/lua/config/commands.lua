@@ -37,6 +37,13 @@ end, {
   desc = "Run current buffer using a specific quickrun filetype command",
 })
 
+vim.api.nvim_create_user_command("QuickTest", function(opts)
+  quickrun.test({ args = opts.args })
+end, {
+  nargs = "*",
+  desc = "Test current file: bazel test for its *_test targets, else pytest/go test/cargo test",
+})
+
 vim.api.nvim_create_user_command("QuickRunLast", function()
   quickrun.show_last_command()
 end, {

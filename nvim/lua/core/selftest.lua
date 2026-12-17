@@ -36,6 +36,11 @@ function M.run()
 
   if not env.is_vscode then
     table.insert(must_have, { mode = "n", lhs = "<leader>nn" })
+    table.insert(must_have, { mode = "n", lhs = "<leader>kk" })
+    table.insert(must_have, { mode = "x", lhs = "<leader>kk" })
+    table.insert(must_have, { mode = "n", lhs = "<leader>kn" })
+    table.insert(must_have, { mode = "n", lhs = "<leader>gg" })
+    assertf(type(require("core.claude").term_keys) == "function", "core.claude.term_keys missing")
   end
 
   for _, entry in ipairs(must_have) do
@@ -48,6 +53,33 @@ function M.run()
 
   local cpp_cmd = quickrun.build_default_command({ file = "/tmp/example.cpp", filetype = "cpp", args = "" })
   assertf(cpp_cmd ~= nil and cpp_cmd:find("g%+%+"), "Failed building cpp quickrun command")
+
+  -- Bazel: package/label detection and command shape, on a fake filesystem.
+  local bazel = require("core.bazel")
+  local tree = { ["/ws/MODULE.bazel"] = true, ["/ws/app/BUILD.bazel"] = true }
+  local fake = {
+    file = "/ws/app/sub/main.py",
+    exists = function(paths)
+      local found = {}
+      for _, p in ipairs(paths) do
+        found[p] = tree[p]
+      end
+      return found
+    end,
+    read = function()
+      return nil
+    end,
+  }
+  local info = bazel.detect(fake)
+  assertf(info and info.root == "/ws" and info.package == "app" and info.file_label == "sub/main.py",
+    "Bazel detect failed: " .. vim.inspect(info))
+  local run_cmd = bazel.command(info, bazel.defaults, "run", "-c opt -- --steps 3")
+  assertf(run_cmd:find("rdeps(//app:*, //app:sub/main.py, 1)", 1, true), "Bazel run query wrong: " .. run_cmd)
+  assertf(run_cmd:find('bazel run -c opt "$t" -- --steps 3', 1, true), "Bazel run invocation wrong: " .. run_cmd)
+  local test_cmd = bazel.command(info, bazel.defaults, "test", "")
+  assertf(test_cmd:find("bazel test --test_output=errors $t", 1, true), "Bazel test invocation wrong: " .. test_cmd)
+  fake.file = "/elsewhere/x.py"
+  assertf(bazel.detect(fake) == nil, "Bazel detect should ignore files outside a workspace")
 
   -- Diagnostics must use vim.diagnostic.jump; goto_prev/goto_next are deprecated
   -- and scheduled for removal.

@@ -1,5 +1,6 @@
 local env = require("config.env")
 local vscode = require("core.vscode")
+local bazel = require("core.bazel")
 local uv = vim.uv or vim.loop
 
 local M = {}
@@ -164,61 +165,164 @@ function M.show_last_command()
   vim.notify("Last QuickRun command: " .. M.last_command, vim.log.levels.INFO)
 end
 
--- VS Code / Cursor: build the command from workspace-relative facts reported by
--- VS Code (see core/vscode.lua active_file_info), so it is right both locally
--- and over Remote-SSH. The side terminal starts in the workspace root, so
--- relative paths and `python -m <module>` resolve from there.
-function M.build_vscode_command(opts)
-  local info = vscode.active_file_info()
-  if not info or not info.rel then
-    return nil, "QuickRun: current file is not inside an open workspace folder"
+-- Where the current file lives and how to look at its filesystem: the local
+-- disk in nvim, VS Code's fs API in Cursor/VS Code (correct over Remote-SSH).
+local function local_context()
+  local file = vim.api.nvim_buf_get_name(0)
+  if file == "" then
+    return nil
+  end
+  return {
+    file = vim.fn.fnamemodify(file, ":p"),
+    cwd = vim.fn.getcwd(),
+    exists = function(paths)
+      local found = {}
+      for _, path in ipairs(paths) do
+        if file_exists(path) then
+          found[path] = true
+        end
+      end
+      return found
+    end,
+    read = function(path)
+      if not file_exists(path) then
+        return nil
+      end
+      return table.concat(vim.fn.readfile(path), "\n")
+    end,
+  }
+end
+
+function M.context()
+  if env.is_vscode then
+    return vscode.file_context()
+  end
+  return local_context()
+end
+
+local PYTHON_ROOT_MARKERS = { "uv.lock", "pyproject.toml", ".python-version", ".git" }
+local UV_MARKERS = { "uv.lock", "pyproject.toml", ".python-version" }
+
+-- Nearest project root above the file (same markers as find_project_root) and
+-- whether it is a uv project, in one filesystem round trip.
+local function python_project(ctx)
+  local dirs = bazel.ancestors(ctx.file)
+  local probe = {}
+  for _, dir in ipairs(dirs) do
+    for _, name in ipairs(PYTHON_ROOT_MARKERS) do
+      table.insert(probe, dir .. "/" .. name)
+    end
+  end
+  local found = ctx.exists(probe)
+  for _, dir in ipairs(dirs) do
+    for _, name in ipairs(PYTHON_ROOT_MARKERS) do
+      if found[dir .. "/" .. name] then
+        local is_uv = false
+        for _, marker in ipairs(UV_MARKERS) do
+          is_uv = is_uv or found[dir .. "/" .. marker] or false
+        end
+        -- Locally we can also check uv is installed; remotely, trust the markers.
+        if is_uv and not env.is_vscode then
+          is_uv = vim.fn.executable("uv") == 1
+        end
+        return dir, is_uv
+      end
+    end
+  end
+  return ctx.cwd or vim.fs.dirname(ctx.file), false
+end
+
+local function relative_to(path, root)
+  if path:sub(1, #root + 1) == root .. "/" then
+    return path:sub(#root + 2)
+  end
+  return path
+end
+
+local function python_command(ctx, mode, args)
+  local root, is_uv = python_project(ctx)
+  local rel = relative_to(ctx.file, root)
+  local cd = "cd " .. vim.fn.shellescape(root) .. " && "
+  if mode == "test" then
+    local runner = is_uv and "uv run pytest" or "pytest"
+    return cd .. string.format("%s %s %s", runner, vim.fn.shellescape(rel), args)
+  end
+  local module = rel:gsub("%.py$", ""):gsub("/", ".")
+  local prefix = is_uv and "uv run python -m" or "python3 -m"
+  return cd .. string.format("%s %s %s", prefix, module, args)
+end
+
+local function test_command(ctx, ext, args)
+  local dir = vim.fn.shellescape(vim.fs.dirname(ctx.file))
+  if ext == "go" then
+    return string.format("cd %s && go test . %s", dir, args)
+  end
+  if ext == "rs" then
+    return string.format("cd %s && cargo test %s", dir, args)
+  end
+  return nil, string.format("No QuickTest command for file type '%s'", ext)
+end
+
+-- Build the shell command for the current file.
+--   mode = "run"  (,r / ,R): .quickrun override > Bazel target > per-language
+--   mode = "test" (,T):      Bazel *_test targets > pytest / go test / cargo test
+-- For Bazel, args typed at the prompt may be "BAZEL_FLAGS -- PROGRAM_ARGS".
+function M.build_command(opts, mode)
+  opts = opts or {}
+  mode = mode or "run"
+  local ctx = M.context()
+  if not ctx then
+    return nil, "QuickRun: current buffer has no file"
   end
   local args = trim(opts.args or "")
 
-  if info.quickrun and trim(info.quickrun) ~= "" then
-    local cmd = trim((info.quickrun:gsub("\n", " ")))
-    return args ~= "" and (cmd .. " " .. args) or cmd
+  if mode == "run" and ctx.cwd then
+    local override = ctx.read(ctx.cwd .. "/" .. M.config_file_name)
+    if override and trim(override) ~= "" then
+      local cmd = trim((override:gsub("\n", " ")))
+      return args ~= "" and (cmd .. " " .. args) or cmd
+    end
   end
 
-  local ext = opts.filetype or vim.fn.fnamemodify(info.rel, ":e")
+  if not opts.filetype then
+    local info = bazel.detect(ctx)
+    if info then
+      return bazel.command(info, bazel.load_config(ctx, info.root), mode, args)
+    end
+  end
+
+  local ext = opts.filetype or vim.fn.fnamemodify(ctx.file, ":e")
   if ext == "python" then
     ext = "py"
   end
   if ext == "py" then
-    local module = info.rel:gsub("\\", "/"):gsub("%.py$", ""):gsub("/", ".")
-    local prefix = info.python_project and "uv run python -m" or "python3 -m"
-    return string.format("%s %s %s", prefix, module, args)
+    return python_command(ctx, mode, args)
   end
-  return M.build_default_command({ file = info.rel, args = args, filetype = ext })
+  if mode == "test" then
+    return test_command(ctx, ext, args)
+  end
+  return M.build_default_command({ file = ctx.file, args = args, filetype = ext })
+end
+
+local function execute(opts, mode)
+  local command, err = M.build_command(opts, mode)
+  if not command then
+    vim.notify(err, vim.log.levels.ERROR)
+    return
+  end
+  if env.is_vscode then
+    M.run_in_vscode_terminal(command)
+  else
+    M.run_in_vsplit_terminal(command)
+  end
 end
 
 function M.run(opts)
-  opts = opts or {}
+  execute(opts, "run")
+end
 
-  if env.is_vscode then
-    local command, err = M.build_vscode_command(opts)
-    if not command then
-      vim.notify(err, vim.log.levels.ERROR)
-      return
-    end
-    M.run_in_vscode_terminal(command)
-    return
-  end
-
-  local command = M.find_config_command()
-
-  if not command then
-    local built, err = M.build_default_command(opts)
-    if not built then
-      vim.notify(err, vim.log.levels.ERROR)
-      return
-    end
-    command = built
-  elseif opts.args and trim(opts.args) ~= "" then
-    command = command .. " " .. trim(opts.args)
-  end
-
-  M.run_in_vsplit_terminal(command)
+function M.test(opts)
+  execute(opts, "test")
 end
 
 return M
