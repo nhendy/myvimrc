@@ -23,11 +23,11 @@ ai             n        <leader>kk               claude.toggle_focus()  Toggle C
 ai             n        <leader>km               <cmd>ClaudeCodeSelectModel<cr> Select Claude model
 ai             n        <leader>kn               claude.restart()       New Claude session
 ai             n        <leader>kr               claude.restart(--resume) Resume a past Claude session
-ai             n        <leader>ks               V<cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr> Send current line to Claude and focus it
+ai             n        <leader>ks               claude.send(line, focus) Send current line to Claude and focus it
 ai             n        <leader>kx               claude.quit()          Quit Claude (end session)
-ai             v        <leader>as               <cmd>ClaudeCodeSend<cr> Send selection to Claude
-ai             x        <leader>kk               <cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr> Send selection to Claude and focus it
-ai             x        <leader>ks               <cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr> Send selection to Claude and focus it
+ai             v        <leader>as               claude.send()          Send selection to Claude
+ai             x        <leader>kk               claude.send(focus)     Send selection to Claude and focus it
+ai             x        <leader>ks               claude.send(focus)     Send selection to Claude and focus it
 editing        i        <C-a>                    <C-o>0                 Start of line in insert mode
 editing        i        <C-e>                    <C-o>$                 End of line in insert mode
 editing        i        JK                       <Esc>                  Exit insert mode

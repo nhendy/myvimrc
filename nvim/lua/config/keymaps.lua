@@ -181,7 +181,7 @@ M.specs = {
   { mode = "n", lhs = "<leader>aC", rhs = "<cmd>ClaudeCode --continue<cr>", desc = "Continue Claude Code", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>am", rhs = "<cmd>ClaudeCodeSelectModel<cr>", desc = "Select Claude model", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>ab", rhs = "<cmd>ClaudeCodeAdd %<cr>", desc = "Add current buffer to Claude", category = "ai", condition = not env.is_vscode },
-  { mode = "v", lhs = "<leader>as", rhs = "<cmd>ClaudeCodeSend<cr>", desc = "Send selection to Claude", category = "ai", condition = not env.is_vscode },
+  { mode = "v", lhs = "<leader>as", rhs = function() require("core.claude").send() end, rhs_label = "claude.send()", desc = "Send selection to Claude", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>aa", rhs = "<cmd>ClaudeCodeDiffAccept<cr>", desc = "Accept Claude diff", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>ad", rhs = "<cmd>ClaudeCodeDiffDeny<cr>", desc = "Deny Claude diff", category = "ai", condition = not env.is_vscode },
 
@@ -189,9 +189,9 @@ M.specs = {
   -- Inside the Claude window: <C-q> back to editor, Esc/jk go to Claude's vim
   -- mode, q (nvim normal mode) hides the split -- see core/claude.lua.
   { mode = "n", lhs = "<leader>kk", rhs = function() require("core.claude").toggle_focus() end, rhs_label = "claude.toggle_focus()", desc = "Toggle Claude Code (open+focus / hide)", category = "ai", condition = not env.is_vscode },
-  { mode = "x", lhs = "<leader>kk", rhs = "<cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr>", desc = "Send selection to Claude and focus it", category = "ai", condition = not env.is_vscode },
-  { mode = "x", lhs = "<leader>ks", rhs = "<cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr>", desc = "Send selection to Claude and focus it", category = "ai", condition = not env.is_vscode },
-  { mode = "n", lhs = "<leader>ks", rhs = "V<cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr>", desc = "Send current line to Claude and focus it", category = "ai", condition = not env.is_vscode },
+  { mode = "x", lhs = "<leader>kk", rhs = function() require("core.claude").send({ focus = true }) end, rhs_label = "claude.send(focus)", desc = "Send selection to Claude and focus it", category = "ai", condition = not env.is_vscode },
+  { mode = "x", lhs = "<leader>ks", rhs = function() require("core.claude").send({ focus = true }) end, rhs_label = "claude.send(focus)", desc = "Send selection to Claude and focus it", category = "ai", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>ks", rhs = function() require("core.claude").send({ line = true, focus = true }) end, rhs_label = "claude.send(line, focus)", desc = "Send current line to Claude and focus it", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>kb", rhs = "<cmd>ClaudeCodeAdd %<cr>", desc = "Add current buffer to Claude", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>kh", rhs = function() require("core.claude").toggle() end, rhs_label = "claude.toggle()", desc = "Hide/show Claude split (session keeps running)", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>kr", rhs = function() require("core.claude").restart("--resume") end, rhs_label = "claude.restart(--resume)", desc = "Resume a past Claude session", category = "ai", condition = not env.is_vscode },

@@ -87,6 +87,12 @@ files, and applying diffs directly in the editor.
 `,kr` / `,kc` / `,kn` end the running session first (after a confirm prompt) — a live
 session would otherwise just be re-shown instead of resumed.
 
+**Sending** (`,ks`, visual `,kk`, `,as`) warns and sends nothing if you are in a terminal
+window, or if Claude is open but not connected to this Neovim. The second case happens
+when the pane shows a background session (`claude attach`): that process was started
+elsewhere and doesn't know this Neovim's port. Run `claude stop <id>` in a shell (the
+conversation is kept), then resume it with `,kr`.
+
 The older `,ac ,af ,ar ,aC ,am ,ab ,as ,aa ,ad` maps still work as aliases.
 
 **Inside the Claude window:**
