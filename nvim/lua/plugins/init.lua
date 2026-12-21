@@ -487,10 +487,10 @@ local plugins = {
     },
   },
   {
-    -- Loaded eagerly (snacks' recommendation) so snacks.image can attach to the
-    -- first buffer. Modules in use: terminal (Claude split), lazygit + gitbrowse
-    -- (,gg / ,go), image (Typst math rendered inline; needs Ghostty/kitty
-    -- graphics + `magick`). Every other snacks module stays off.
+    -- Loaded eagerly (snacks' recommendation). Modules in use: terminal (Claude
+    -- split), lazygit + gitbrowse (,gg / ,go). Every other snacks module stays
+    -- off, including image (in-buffer math rendering was tried and removed;
+    -- Typst preview is the tdf PDF pane, ,tp).
     "folke/snacks.nvim",
     commit = "882c996cf28183f4d63640de0b4c02ec886d01f2",
     cond = not env.is_vscode,
@@ -501,12 +501,6 @@ local plugins = {
       -- lazygit opens the file in this Neovim.
       lazygit = { configure = true },
       gitbrowse = {},
-      image = {
-        -- Display math renders as an image under its source; the source shows
-        -- again when the cursor is on it. Toggle with ,ti.
-        doc = { enabled = true, inline = true, float = true, max_width = 80, max_height = 20 },
-        math = { enabled = true },
-      },
     },
   },
   {

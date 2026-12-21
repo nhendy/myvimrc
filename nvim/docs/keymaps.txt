@@ -1,5 +1,5 @@
 My Neovim Keymaps
-Generated: 2026-12-16 20:35:10
+Generated: 2026-12-16 22:24:32
 ================================================================================================
 Category       Mode     Key                      Action                 Description
 ------------------------------------------------------------------------------------------------
@@ -108,7 +108,11 @@ tabs           n        <leader>9                9gt                    Go to ta
 tabs           n        <leader>tc               <cmd>tabclose<CR>      Close tab
 tabs           n        <leader>tn               <cmd>tabnew<CR>        Open new tab
 tabs           n        <leader>to               <cmd>tabonly<CR>       Keep only current tab
-typst          n        <leader>tp               <cmd>TypstPreviewToggle<CR> Toggle Typst browser preview
+typst          n        <leader>tb               <cmd>TypstPreviewToggle<CR> Toggle Typst browser preview (click-to-jump)
+typst          n        <leader>tj               typst.page(+1)         PDF pane: next page
+typst          n        <leader>tk               typst.page(-1)         PDF pane: previous page
+typst          n        <leader>tm               typst.pin_main()       Pin/unpin this file as the Typst main file
+typst          n        <leader>tp               typst.toggle_pdf()     Toggle live PDF pane (tdf, tmux split)
 windows        n        <C-h>                    <C-w>h                 Move to left window
 windows        n        <C-j>                    <C-w>j                 Move to lower window
 windows        n        <C-k>                    <C-w>k                 Move to upper window

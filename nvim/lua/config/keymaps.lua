@@ -65,13 +65,12 @@ M.specs = {
   { mode = "n", lhs = "<leader>to", rhs = "<cmd>tabonly<CR>", desc = "Keep only current tab", category = "tabs", condition = not env.is_vscode },
 
   -- Typst in the terminal (core/typst.lua, docs/typst.md): live tdf PDF pane in a
-  -- tmux split + inline math rendering (snacks.image, needs Ghostty).
+  -- tmux split (needs Ghostty for the graphics protocol).
   { mode = "n", lhs = "<leader>tp", rhs = function() require("core.typst").toggle_pdf() end, rhs_label = "typst.toggle_pdf()", desc = "Toggle live PDF pane (tdf, tmux split)", category = "typst", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>tb", rhs = "<cmd>TypstPreviewToggle<CR>", desc = "Toggle Typst browser preview (click-to-jump)", category = "typst", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>tj", rhs = function() require("core.typst").page(1) end, rhs_label = "typst.page(+1)", desc = "PDF pane: next page", category = "typst", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>tk", rhs = function() require("core.typst").page(-1) end, rhs_label = "typst.page(-1)", desc = "PDF pane: previous page", category = "typst", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>tm", rhs = function() require("core.typst").pin_main() end, rhs_label = "typst.pin_main()", desc = "Pin/unpin this file as the Typst main file", category = "typst", condition = not env.is_vscode },
-  { mode = "n", lhs = "<leader>ti", rhs = function() require("core.typst").toggle_math() end, rhs_label = "typst.toggle_math()", desc = "Toggle inline math rendering", category = "typst", condition = not env.is_vscode },
 
   { mode = "n", lhs = "<leader>nn", rhs = "<cmd>NERDTreeToggle<CR>", desc = "Toggle NERDTree", category = "files", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>nf", rhs = "<cmd>NERDTreeFind<CR>", desc = "Reveal current file in NERDTree", category = "files", condition = not env.is_vscode },
