@@ -43,6 +43,7 @@ editing        n        <Left>                   <Nop>                  Disable 
 editing        n        <Right>                  <Nop>                  Disable right arrow
 editing        n        <Up>                     <Nop>                  Disable up arrow
 editing        n        <leader>c                <cmd>FormatCode<CR>    Format current file
+editing        n        <leader>ci               import_path.copy()     Copy current file as an import path
 editing        n        <leader>cr               copy_relative_path()   Copy relative path of current file
 editing        n        <leader>w                <cmd>w!<CR>            Save file
 editing        n,x      <M-j>                    :m .+1<CR>==           Move line down

@@ -91,6 +91,7 @@ M.specs = {
   -- after timeoutlen (1000ms, the default -- nothing sets it). Same trade-off
   -- already accepted for the ,a prefix below.
   { mode = "n", lhs = "<leader>cr", rhs = copy_relative_path, rhs_label = "copy_relative_path()", desc = "Copy relative path of current file", category = "editing", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>ci", rhs = function() require("core.import_path").copy() end, rhs_label = "import_path.copy()", desc = "Copy current file as an import path", category = "editing", condition = not env.is_vscode },
 
   -- gitsigns (signs + GitLens-style inline blame, both on by default). Hunk maps
   -- (]h [h ,hp ,hs ,hr ,hS ,hR ,hb ih) are buffer-local in the gitsigns spec.
