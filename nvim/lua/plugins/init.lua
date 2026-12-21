@@ -359,12 +359,13 @@ local plugins = {
         enabled = false,
       },
       suggestion = {
-        -- Inline ghost text is handled by supermaven-nvim now (one engine at a
-        -- time). copilot stays loaded/authenticated as Avante's provider.
-        enabled = false,
+        -- Inline "ghost text" AI completion (also Avante's provider).
+        -- <C-l> accept, <M-w> word, <M-j> line, <M-]>/<M-[> cycle, <C-]> dismiss.
+        enabled = true,
         auto_trigger = true,
+        debounce = 75,
         keymap = {
-          accept = "<M-l>",
+          accept = "<C-l>",
           accept_word = "<M-w>",
           accept_line = "<M-j>",
           next = "<M-]>",
@@ -372,25 +373,8 @@ local plugins = {
           dismiss = "<C-]>",
         },
       },
+      filetypes = { markdown = true, typst = true, gitcommit = true, yaml = true },
     },
-  },
-  {
-    "supermaven-inc/supermaven-nvim",
-    commit = "07d20fce48a5629686aefb0a7cd4b25e33947d50",
-    cond = not env.is_vscode,
-    event = "InsertEnter",
-    config = function()
-      -- Inline "ghost text" AI completion. Replaces copilot.lua's inline
-      -- suggestions (disabled below) — only one ghost-text engine at a time.
-      -- Accept keys mirror the old copilot bindings so muscle memory is unchanged.
-      require("supermaven-nvim").setup({
-        keymaps = {
-          accept_suggestion = "<C-l>",
-          accept_word = "<M-w>",
-          clear_suggestion = "<C-]>",
-        },
-      })
-    end,
   },
   {
     "stevearc/dressing.nvim",
@@ -503,10 +487,10 @@ local plugins = {
     },
   },
   {
-    -- Loaded eagerly (snacks' recommendation) so snacks.image can attach to the
-    -- first buffer. Modules in use: terminal (Claude split), lazygit + gitbrowse
-    -- (,gg / ,go), image (Typst math rendered inline; needs Ghostty/kitty
-    -- graphics + `magick`). Every other snacks module stays off.
+    -- Loaded eagerly (snacks' recommendation). Modules in use: terminal (Claude
+    -- split), lazygit + gitbrowse (,gg / ,go). Every other snacks module stays
+    -- off, including image (in-buffer math rendering was tried and removed;
+    -- Typst preview is the tdf PDF pane, ,tp).
     "folke/snacks.nvim",
     commit = "882c996cf28183f4d63640de0b4c02ec886d01f2",
     cond = not env.is_vscode,
@@ -517,12 +501,6 @@ local plugins = {
       -- lazygit opens the file in this Neovim.
       lazygit = { configure = true },
       gitbrowse = {},
-      image = {
-        -- Display math renders as an image under its source; the source shows
-        -- again when the cursor is on it. Toggle with ,ti.
-        doc = { enabled = true, inline = true, float = true, max_width = 80, max_height = 20 },
-        math = { enabled = true },
-      },
     },
   },
   {

@@ -54,6 +54,37 @@ function M.toggle_focus()
   M.focus()
 end
 
+-- Why a send would fail right now, or nil if it can go ahead.
+local function send_blocker()
+  if vim.bo.buftype == "terminal" then
+    return "You're in a terminal window. Go back to the code window (<C-q> from Claude) and send from there."
+  end
+  local ok, cc = pcall(require, "claudecode")
+  -- With no Claude terminal yet, let the plugin queue the mention and start one.
+  -- With one open but unconnected, it would queue, then drop it after 10s.
+  if ok and claude_bufnr() and not cc.is_claude_connected() then
+    return "Claude is open but not connected to this Neovim, so nothing was sent. If it is still "
+      .. "starting, try again in a moment. If it is showing a background session (`claude attach`), "
+      .. "run `claude stop <id>` in a shell, then resume it with ,kr."
+  end
+  return nil
+end
+
+-- Send the visual selection to Claude, or the current line with { line = true }.
+-- { focus = true } then jumps to Claude. Warns instead of failing late/silently.
+function M.send(opts)
+  opts = opts or {}
+  local blocker = send_blocker()
+  if blocker then
+    vim.notify(blocker, vim.log.levels.WARN, { title = "Claude Code" })
+    return
+  end
+  vim.cmd(opts.line and ".ClaudeCodeSend" or "ClaudeCodeSend")
+  if opts.focus then
+    M.focus()
+  end
+end
+
 -- Leave the Claude window for the previous (or first) normal file window.
 function M.back_to_editor()
   vim.cmd("stopinsert")

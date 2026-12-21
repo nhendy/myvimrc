@@ -65,13 +65,12 @@ M.specs = {
   { mode = "n", lhs = "<leader>to", rhs = "<cmd>tabonly<CR>", desc = "Keep only current tab", category = "tabs", condition = not env.is_vscode },
 
   -- Typst in the terminal (core/typst.lua, docs/typst.md): live tdf PDF pane in a
-  -- tmux split + inline math rendering (snacks.image, needs Ghostty).
+  -- tmux split (needs Ghostty for the graphics protocol).
   { mode = "n", lhs = "<leader>tp", rhs = function() require("core.typst").toggle_pdf() end, rhs_label = "typst.toggle_pdf()", desc = "Toggle live PDF pane (tdf, tmux split)", category = "typst", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>tb", rhs = "<cmd>TypstPreviewToggle<CR>", desc = "Toggle Typst browser preview (click-to-jump)", category = "typst", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>tj", rhs = function() require("core.typst").page(1) end, rhs_label = "typst.page(+1)", desc = "PDF pane: next page", category = "typst", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>tk", rhs = function() require("core.typst").page(-1) end, rhs_label = "typst.page(-1)", desc = "PDF pane: previous page", category = "typst", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>tm", rhs = function() require("core.typst").pin_main() end, rhs_label = "typst.pin_main()", desc = "Pin/unpin this file as the Typst main file", category = "typst", condition = not env.is_vscode },
-  { mode = "n", lhs = "<leader>ti", rhs = function() require("core.typst").toggle_math() end, rhs_label = "typst.toggle_math()", desc = "Toggle inline math rendering", category = "typst", condition = not env.is_vscode },
 
   { mode = "n", lhs = "<leader>nn", rhs = "<cmd>NERDTreeToggle<CR>", desc = "Toggle NERDTree", category = "files", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>nf", rhs = "<cmd>NERDTreeFind<CR>", desc = "Reveal current file in NERDTree", category = "files", condition = not env.is_vscode },
@@ -91,6 +90,7 @@ M.specs = {
   -- after timeoutlen (1000ms, the default -- nothing sets it). Same trade-off
   -- already accepted for the ,a prefix below.
   { mode = "n", lhs = "<leader>cr", rhs = copy_relative_path, rhs_label = "copy_relative_path()", desc = "Copy relative path of current file", category = "editing", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>ci", rhs = function() require("core.import_path").copy() end, rhs_label = "import_path.copy()", desc = "Copy current file as an import path", category = "editing", condition = not env.is_vscode },
 
   -- gitsigns (signs + GitLens-style inline blame, both on by default). Hunk maps
   -- (]h [h ,hp ,hs ,hr ,hS ,hR ,hb ih) are buffer-local in the gitsigns spec.
@@ -181,7 +181,7 @@ M.specs = {
   { mode = "n", lhs = "<leader>aC", rhs = "<cmd>ClaudeCode --continue<cr>", desc = "Continue Claude Code", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>am", rhs = "<cmd>ClaudeCodeSelectModel<cr>", desc = "Select Claude model", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>ab", rhs = "<cmd>ClaudeCodeAdd %<cr>", desc = "Add current buffer to Claude", category = "ai", condition = not env.is_vscode },
-  { mode = "v", lhs = "<leader>as", rhs = "<cmd>ClaudeCodeSend<cr>", desc = "Send selection to Claude", category = "ai", condition = not env.is_vscode },
+  { mode = "v", lhs = "<leader>as", rhs = function() require("core.claude").send() end, rhs_label = "claude.send()", desc = "Send selection to Claude", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>aa", rhs = "<cmd>ClaudeCodeDiffAccept<cr>", desc = "Accept Claude diff", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>ad", rhs = "<cmd>ClaudeCodeDiffDeny<cr>", desc = "Deny Claude diff", category = "ai", condition = not env.is_vscode },
 
@@ -189,9 +189,9 @@ M.specs = {
   -- Inside the Claude window: <C-q> back to editor, Esc/jk go to Claude's vim
   -- mode, q (nvim normal mode) hides the split -- see core/claude.lua.
   { mode = "n", lhs = "<leader>kk", rhs = function() require("core.claude").toggle_focus() end, rhs_label = "claude.toggle_focus()", desc = "Toggle Claude Code (open+focus / hide)", category = "ai", condition = not env.is_vscode },
-  { mode = "x", lhs = "<leader>kk", rhs = "<cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr>", desc = "Send selection to Claude and focus it", category = "ai", condition = not env.is_vscode },
-  { mode = "x", lhs = "<leader>ks", rhs = "<cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr>", desc = "Send selection to Claude and focus it", category = "ai", condition = not env.is_vscode },
-  { mode = "n", lhs = "<leader>ks", rhs = "V<cmd>ClaudeCodeSend<cr><cmd>ClaudeCodeOpen<cr>", desc = "Send current line to Claude and focus it", category = "ai", condition = not env.is_vscode },
+  { mode = "x", lhs = "<leader>kk", rhs = function() require("core.claude").send({ focus = true }) end, rhs_label = "claude.send(focus)", desc = "Send selection to Claude and focus it", category = "ai", condition = not env.is_vscode },
+  { mode = "x", lhs = "<leader>ks", rhs = function() require("core.claude").send({ focus = true }) end, rhs_label = "claude.send(focus)", desc = "Send selection to Claude and focus it", category = "ai", condition = not env.is_vscode },
+  { mode = "n", lhs = "<leader>ks", rhs = function() require("core.claude").send({ line = true, focus = true }) end, rhs_label = "claude.send(line, focus)", desc = "Send current line to Claude and focus it", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>kb", rhs = "<cmd>ClaudeCodeAdd %<cr>", desc = "Add current buffer to Claude", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>kh", rhs = function() require("core.claude").toggle() end, rhs_label = "claude.toggle()", desc = "Hide/show Claude split (session keeps running)", category = "ai", condition = not env.is_vscode },
   { mode = "n", lhs = "<leader>kr", rhs = function() require("core.claude").restart("--resume") end, rhs_label = "claude.restart(--resume)", desc = "Resume a past Claude session", category = "ai", condition = not env.is_vscode },

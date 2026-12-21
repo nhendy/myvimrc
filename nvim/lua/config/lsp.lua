@@ -151,7 +151,7 @@ function M.setup()
     neocmake = {},
     tinymist = {
       settings = {
-        exportPdf = "onSave", -- write <file>.pdf next to <file>.typ on every save
+        exportPdf = "onType", -- rewrite <file>.pdf on every change (live tdf pane, ,tp)
         formatterMode = "typstyle", -- enable tinymist's formatter (used by format-on-save)
       },
     },
