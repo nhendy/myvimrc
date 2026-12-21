@@ -359,12 +359,13 @@ local plugins = {
         enabled = false,
       },
       suggestion = {
-        -- Inline ghost text is handled by supermaven-nvim now (one engine at a
-        -- time). copilot stays loaded/authenticated as Avante's provider.
-        enabled = false,
+        -- Inline "ghost text" AI completion (also Avante's provider).
+        -- <C-l> accept, <M-w> word, <M-j> line, <M-]>/<M-[> cycle, <C-]> dismiss.
+        enabled = true,
         auto_trigger = true,
+        debounce = 75,
         keymap = {
-          accept = "<M-l>",
+          accept = "<C-l>",
           accept_word = "<M-w>",
           accept_line = "<M-j>",
           next = "<M-]>",
@@ -372,25 +373,8 @@ local plugins = {
           dismiss = "<C-]>",
         },
       },
+      filetypes = { markdown = true, typst = true, gitcommit = true, yaml = true },
     },
-  },
-  {
-    "supermaven-inc/supermaven-nvim",
-    commit = "07d20fce48a5629686aefb0a7cd4b25e33947d50",
-    cond = not env.is_vscode,
-    event = "InsertEnter",
-    config = function()
-      -- Inline "ghost text" AI completion. Replaces copilot.lua's inline
-      -- suggestions (disabled below) — only one ghost-text engine at a time.
-      -- Accept keys mirror the old copilot bindings so muscle memory is unchanged.
-      require("supermaven-nvim").setup({
-        keymaps = {
-          accept_suggestion = "<C-l>",
-          accept_word = "<M-w>",
-          clear_suggestion = "<C-]>",
-        },
-      })
-    end,
   },
   {
     "stevearc/dressing.nvim",

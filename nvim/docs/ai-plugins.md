@@ -6,10 +6,9 @@ drawing into the same virtual-text namespace flicker and cancel each other out.
 
 | Plugin | Role | Inline ghost text? |
 |--------|------|--------------------|
-| **supermaven-nvim** | As-you-type inline completion | ✅ **the** ghost-text engine |
+| **copilot.lua** | As-you-type inline completion (also Avante's provider) | ✅ **the** ghost-text engine |
 | **claudecode.nvim** | Bridge to the Claude Code CLI (diffs, send selection, add context) | — |
 | **avante.nvim** | In-editor AI chat / agent | — |
-| **copilot.lua** | Kept **only** as Avante's `auto_suggestions_provider` | ❌ disabled |
 
 All specs live in [`lua/plugins/init.lua`](../lua/plugins/init.lua) (pinned to exact
 commits, `cond = not env.is_vscode`). Keymaps live in
@@ -18,35 +17,25 @@ mirrored into [`keymaps.txt`](./keymaps.txt) via `:KeymapsExport`.
 
 ---
 
-## Supermaven — inline completion
+## Copilot — inline completion
 
-Fast AI autocomplete rendered as grayed-out "ghost text" you accept as you type
-(replaces copilot.lua's inline suggestions). Its `sm-agent` binary is downloaded
-automatically on first use into `~/.supermaven/`.
+As-you-type AI autocomplete rendered as grayed-out "ghost text" (copilot.lua,
+`suggestion.auto_trigger = true`). Uses your GitHub login (`:Copilot auth` if it
+ever asks). Free plan: 2,000 completions/month — every suggestion shown counts.
+Supermaven was removed (product sunset Nov 2025).
 
-**Accept keys** (deliberately mirror the old copilot bindings — no muscle-memory change):
-
-| Key | Action |
+| Key (insert) | Action |
 |-----|--------|
-| `<M-l>` | Accept full suggestion |
+| `<C-l>` | Accept full suggestion |
 | `<M-w>` | Accept one word |
-| `<C-]>` | Dismiss / clear suggestion |
+| `<M-j>` | Accept one line |
+| `<M-]>` / `<M-[>` | Next / previous suggestion |
+| `<C-]>` | Dismiss |
 
-**Commands:** `:SupermavenStatus`, `:SupermavenToggle`, `:SupermavenStart`,
-`:SupermavenStop`, `:SupermavenRestart`.
+**Commands:** `:Copilot status`, `:Copilot toggle`, `:Copilot disable` / `enable`.
 
-**Tier:** runs on the **free tier** by default — run `:SupermavenUseFree` if prompted,
-or `:SupermavenUsePro` to sign in to Pro.
-
-### Switching back to copilot inline suggestions
-
-Only one engine at a time. To revert to copilot ghost text:
-
-1. In `lua/plugins/init.lua`, set copilot's `suggestion.enabled = true`.
-2. Remove (or disable via `cond = false`) the `supermaven-inc/supermaven-nvim` spec.
-
-Copilot's own accept keys are already `<M-l>` / `<M-w>` / `<M-j>` (accept line), so
-the switch is seamless.
+Filetypes: markdown, typst, gitcommit and yaml are explicitly enabled (copilot.lua
+disables some of them by default).
 
 ---
 
@@ -144,7 +133,7 @@ or `:ClaudeCodeAdd <path>`.
   then copy the resolved SHA back into the spec to keep the pin authoritative).
 - **Regenerate** `docs/keymaps.txt` after changing any `M.specs` entry: `:KeymapsExport`.
 - **Health check:** `:checkhealth claudecode snacks gitsigns` (verifies CLI, server,
-  connection) and `:SupermavenStatus`.
+  connection) and `:Copilot status`.
 
 ## Pinned versions
 
@@ -154,6 +143,5 @@ or `:ClaudeCodeAdd <path>`.
 | folke/snacks.nvim | `882c996cf28183f4d63640de0b4c02ec886d01f2` |
 | lewis6991/gitsigns.nvim | `af9d944f1975414b5642cc189fb80af65f04d547` |
 | sindrets/diffview.nvim | `4516612fe98ff56ae0415a259ff6361a89419b0a` |
-| supermaven-inc/supermaven-nvim | `07d20fce48a5629686aefb0a7cd4b25e33947d50` |
 
 (Authoritative pins live in the specs + `lazy-lock.json`; this table is a snapshot.)
